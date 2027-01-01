@@ -16,7 +16,7 @@ async function start(){
  const original=Storage.prototype.setItem;
  let uid=null,ready=false,stops=[],known={},snap={},timer;
  const ref=path=>F.doc(db,'users/'+uid+'/'+path);
- const failed=e=>say('Sync problem: '+(e.code||e.message));
+ const failed=e=>say('Sync problem: '+(e.code||e.message)+(e.code==='permission-denied'?'. Put this User UID in your Firestore rules: '+uid:''));
  // the local data, as the set of cloud documents it should be
  const docs=()=>{const m=read(MAIN,{goals:[],log:[]}),out={'meta/main':{order:m.goals.map(g=>g.id),log:m.log||[]}};
   m.goals.forEach(g=>out['goals/'+g.id]=g);read(WINS,[]).forEach(w=>out['wins/'+w.id]=w);return out};
@@ -49,10 +49,9 @@ async function start(){
  U.onAuthStateChanged(auth,user=>{
   stops.forEach(s=>s());stops=[];ready=false;known={};snap={};box.replaceChildren();
   if(!user){
-   const form=document.createElement('form');form.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
-   form.innerHTML='<input name="email" type="email" placeholder="Email" autocomplete="username" required><input name="pw" type="password" placeholder="Password" autocomplete="current-password" required><button>Sign in to sync</button>';
-   form.onsubmit=e=>{e.preventDefault();U.signInWithEmailAndPassword(auth,form.email.value,form.pw.value).catch(failed)};
-   box.append(form);return;
+   const go=document.createElement('button');go.textContent='Sign in with Google';
+   go.onclick=()=>U.signInWithPopup(auth,new U.GoogleAuthProvider()).catch(failed);
+   box.append(go);return;
   }
   uid=user.uid;
   const out=document.createElement('button');out.textContent='Sign out';out.onclick=()=>U.signOut(auth);box.append(out);say('Connecting…');
